@@ -1,0 +1,36 @@
+# Modes are recipes. Copy a block, rename it, change the roles, and it shows up in the app.
+# kind = quick | thinking | swarm
+
+[mode.quick]
+kind = "quick"
+role = "assistant"
+
+# plan -> draft -> critique -> revise. Multi-pass recovers much of the quality
+# that free models lack.
+[mode.thinking]
+kind = "thinking"
+plan_role = "architect"
+draft_role = "coder"
+critic_role = "critic"
+passes = 2
+
+# The planner splits the goal; workers claim tasks from the blackboard in parallel.
+[mode.swarm]
+kind = "swarm"
+planner_role = "planner"
+synth_role = "architect"
+workers = 3
+max_tasks = 8
+context_chars = 12000
+# true = when every key is cooling down, wait and keep going instead of pausing
+overnight = false
+
+# Example custom mode: same swarm, but keeps working all night.
+[mode.overnight]
+kind = "swarm"
+planner_role = "planner"
+synth_role = "architect"
+workers = 2
+max_tasks = 12
+context_chars = 12000
+overnight = true

@@ -1,0 +1,75 @@
+# Roles are just a prompt file plus routing hints. Any ready key can play any role.
+#
+# needs         HARD requirement: the model must have all of these caps
+# prefer        soft bonus for models with these caps
+# quality_bias  >0 favors strong models, <0 favors cheap ones (saves your best keys)
+# min_context   skip models with a smaller context window
+# tools         plugin tools this role may use ("*" = all)
+# note          true = the role's result is also posted to the shared notes
+# temperature, max_tokens, min_quality, max_quality: as named
+
+[role.assistant]
+about = "General helper for quick questions"
+prompt = "prompts/assistant.md"
+
+[role.planner]
+about = "Splits a goal into tasks"
+prompt = "prompts/planner.md"
+quality_bias = 1.0
+temperature = 0.2
+max_tokens = 1500
+
+[role.researcher]
+about = "Finds facts, examples and sources, then files them as notes"
+prompt = "prompts/researcher.md"
+prefer = ["long_context"]
+min_context = 30000
+quality_bias = 0.2
+tools = ["web_search", "fetch_page", "read_file", "list_dir"]
+note = true
+max_tokens = 3000
+
+[role.architect]
+about = "Designs structure, plans, and merges final results"
+prompt = "prompts/architect.md"
+prefer = ["long_context", "reasoning"]
+quality_bias = 1.0
+max_tokens = 4000
+
+[role.coder]
+about = "Writes complete, working code and runs it"
+prompt = "prompts/coder.md"
+prefer = ["code"]
+quality_bias = 1.0
+temperature = 0.2
+max_tokens = 4000
+tools = ["read_file", "write_file", "list_dir", "run_command"]
+
+[role.graphics]
+about = "3D, shaders and games: Three.js, WebGL, GLSL, canvas"
+prompt = "prompts/graphics.md"
+prefer = ["code"]
+quality_bias = 1.0
+temperature = 0.3
+max_tokens = 4000
+tools = ["read_file", "write_file", "list_dir", "run_command"]
+
+[role.tester]
+about = "Runs the code, reads errors, reports exactly what broke"
+prompt = "prompts/tester.md"
+prefer = ["fast"]
+quality_bias = -0.5
+tools = ["read_file", "list_dir", "run_command"]
+
+[role.critic]
+about = "Skeptical reviewer that finds bugs and gaps"
+prompt = "prompts/critic.md"
+prefer = ["reasoning"]
+quality_bias = 0.5
+temperature = 0.2
+
+[role.scribe]
+about = "Cheap bulk writing: docs, READMEs, summaries"
+prompt = "prompts/scribe.md"
+prefer = ["bulk"]
+quality_bias = -1.0

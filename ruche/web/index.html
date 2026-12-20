@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruche</title>
+<style>
+:root{--bg:#14110b;--card:#201a0f;--line:#352c18;--ink:#f6eedb;--mute:#a99d80;--honey:#f5b400;
+--ready:#3ddc84;--work:#4aa8ff;--cool:#ffb020;--out:#ff5a5f;--off:#6b6b6b;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#fbf6e9;--card:#fff;--line:#eadfc2;--ink:#2b2414;--mute:#7a6e55;color-scheme:light}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
+h1{font-size:22px;margin:4px 0 2px;color:var(--honey)} .sub{color:var(--mute);margin:0 0 16px;font-size:14px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.key{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.key.sel{border-color:var(--honey);box-shadow:0 0 0 2px var(--honey) inset}
+.key b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key small{color:var(--mute)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ready .dot{background:var(--ready)} .working .dot{background:var(--work);animation:p 1s infinite}
+.cooling .dot{background:var(--cool)} .exhausted .dot{background:var(--out)} .disabled .dot{background:var(--off)}
+@keyframes p{50%{opacity:.25}}
+textarea,select,button.go{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+textarea{min-height:84px;resize:vertical}
+.row{display:flex;gap:8px;margin-top:8px} .row select{flex:1}
+button.go{flex:1;background:var(--honey);color:#201a0f;font-weight:700;cursor:pointer;border:0}
+.goal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
+.goal small{color:var(--mute)} .bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--honey)}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px}
+.hint{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<h1>🐝 Ruche</h1>
+<p class="sub">Tap a key to send your next goal to just that key. Tap it again to use the whole hive.</p>
+
+<h2>Keys</h2>
+<div id="keys" class="keys"></div>
+<p id="pinhint" class="hint"></p>
+
+<h2>New goal</h2>
+<textarea id="text" placeholder="What should the hive do?"></textarea>
+<div class="row"><select id="mode"></select><button class="go" id="send">Send</button></div>
+
+<h2>Goals</h2>
+<div id="goals"></div>
+<div id="detail"></div>
+
+<script>
+const token = new URLSearchParams(location.search).get('t') || '';
+let pin = null, openGoal = null;
+const $ = id => document.getElementById(id);
+const h = (tag, props, ...kids) => {
+  const e = document.createElement(tag);
+  Object.assign(e, props || {});
+  kids.flat().forEach(k => e.append(k));
+  return e;
+};
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: {'X-Ruche-Token': token, ...(body ? {'Content-Type': 'application/json'} : {})},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return r.json();
+}
+function keyLabel(k) {
+  if (k.status === 'cooling' || k.status === 'exhausted') return k.cooldown ? `${k.status} ${k.cooldown}s` : k.status;
+  return k.status;
+}
+async function tick() {
+  let s;
+  try { s = await api('/api/status'); } catch (e) { return; }
+  if (!s.keys) return;
+  const keys = $('keys'); keys.replaceChildren();
+  s.keys.forEach(k => {
+    const b = h('button', {className: `key ${k.status}${pin === k.name ? ' sel' : ''}`},
+      h('b', {}, h('span', {className: 'dot'}), k.name),
+      h('small', {}, `${k.provider} · ${keyLabel(k)}`), h('br'),
+      h('small', {}, `${k.used_today}${k.budget ? '/' + k.budget : ''} today`));
+    b.onclick = async () => {
+      if (k.status === 'disabled') { await api('/api/enable', {name: k.name}); return tick(); }
+      pin = pin === k.name ? null : k.name; tick();
+    };
+    keys.append(b);
+  });
+  $('pinhint').textContent = pin ? `Next goal goes only to: ${pin}` : (s.keys.length ? '' : 'No keys yet. Add some to keys.toml.');
+  const mode = $('mode');
+  if (!mode.options.length) s.modes.forEach(m => mode.append(h('option', {value: m, textContent: m})));
+  const goals = $('goals'); goals.replaceChildren();
+  s.goals.forEach(g => {
+    const pct = g.total ? Math.round(100 * g.done / g.total) : (g.status === 'done' ? 100 : 0);
+    const el = h('div', {className: 'goal'},
+      h('div', {}, `#${g.id} ${g.text}`),
+      h('small', {}, `${g.mode} · ${g.status} · ${g.done}/${g.total} tasks`),
+      h('div', {className: 'bar'}, h('i', {style: `width:${pct}%`})));
+    el.onclick = () => { openGoal = openGoal === g.id ? null : g.id; showGoal(); };
+    goals.append(el);
+  });
+  if (openGoal) showGoal();
+}
+async function showGoal() {
+  const d = $('detail'); d.replaceChildren();
+  if (!openGoal) return;
+  const r = await api('/api/goal/' + openGoal);
+  if (!r.goal) return;
+  d.append(h('h2', {}, `Goal #${r.goal.id}`));
+  r.tasks.forEach(t => d.append(h('div', {className: 'hint'}, `${t.idx}. [${t.status}] ${t.role}: ${t.title}${t.key_name ? ' · ' + t.key_name : ''}`)));
+  if (r.goal.final) d.append(h('pre', {}, r.goal.final));
+}
+$('send').onclick = async () => {
+  const text = $('text').value.trim();
+  if (!text) return;
+  const r = await api('/api/ask', {text, mode: $('mode').value, pin});
+  if (r.goal_id) { $('text').value = ''; openGoal = r.goal_id; }
+  tick();
+};
+tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>

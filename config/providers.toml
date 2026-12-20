@@ -1,0 +1,93 @@
+# Providers and their models. Edit freely; changes apply without a restart.
+#
+# Free-tier limits and model IDs change often. Run `python -m ruche test-keys`
+# after editing to confirm each key works, and check the provider's console
+# for current limits.
+#
+# rpm            requests per minute (Ruche spaces calls to stay under it)
+# daily_requests optional per-key daily cap (a key can override it in keys.toml)
+# caps           what a model is good at: fast, code, long_context, vision, reasoning, bulk
+# quality        1-5 (your own rating; used to save strong models for hard roles)
+# context        context window in tokens
+
+[provider.gemini]
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+signup = "https://aistudio.google.com/apikey"
+rpm = 10
+  [[provider.gemini.model]]
+  id = "gemini-2.5-flash"
+  caps = ["long_context", "vision", "code", "reasoning"]
+  quality = 4
+  context = 1000000
+  [[provider.gemini.model]]
+  id = "gemini-2.5-flash-lite"
+  caps = ["long_context", "fast", "bulk"]
+  quality = 3
+  context = 1000000
+
+[provider.groq]
+base_url = "https://api.groq.com/openai/v1"
+signup = "https://console.groq.com/keys"
+rpm = 30
+  [[provider.groq.model]]
+  id = "llama-3.3-70b-versatile"
+  caps = ["fast", "code"]
+  quality = 3
+  context = 128000
+  [[provider.groq.model]]
+  id = "llama-3.1-8b-instant"
+  caps = ["fast", "bulk"]
+  quality = 2
+  context = 128000
+
+[provider.cerebras]
+base_url = "https://api.cerebras.ai/v1"
+signup = "https://cloud.cerebras.ai"
+rpm = 30
+  [[provider.cerebras.model]]
+  id = "llama-3.3-70b"
+  caps = ["fast", "code"]
+  quality = 3
+  context = 8000
+
+[provider.openrouter]
+base_url = "https://openrouter.ai/api/v1"
+signup = "https://openrouter.ai/keys"
+rpm = 20
+daily_requests = 50
+  [[provider.openrouter.model]]
+  id = "meta-llama/llama-3.3-70b-instruct:free"
+  caps = ["code", "bulk"]
+  quality = 3
+  context = 65000
+
+[provider.mistral]
+base_url = "https://api.mistral.ai/v1"
+signup = "https://console.mistral.ai/api-keys"
+rpm = 30
+  [[provider.mistral.model]]
+  id = "mistral-small-latest"
+  caps = ["code", "bulk"]
+  quality = 3
+  context = 32000
+
+[provider.github]
+# Free with a GitHub token that has the "models" permission.
+base_url = "https://models.github.ai/inference"
+signup = "https://github.com/settings/personal-access-tokens"
+rpm = 10
+  [[provider.github.model]]
+  id = "openai/gpt-4o-mini"
+  caps = ["code", "bulk"]
+  quality = 3
+  context = 32000
+
+[provider.ollama]
+# Local models: unlimited and offline. Install Ollama on a PC or tablet and point base_url at it.
+base_url = "http://127.0.0.1:11434/v1"
+signup = "https://ollama.com"
+  [[provider.ollama.model]]
+  id = "qwen2.5-coder:7b"
+  caps = ["code", "bulk"]
+  quality = 2
+  context = 32000

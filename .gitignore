@@ -1,0 +1,7 @@
+keys.toml
+.env
+data/
+workspace/
+__pycache__/
+*.pyc
+*.tmp

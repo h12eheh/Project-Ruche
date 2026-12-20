@@ -1,0 +1,30 @@
+# Copy this to keys.toml (it is git-ignored, so your keys never get uploaded).
+#   python -m ruche init
+#
+# One real account per person per provider. Family members each make their own
+# key with their own account. Don't create fake accounts to dodge limits:
+# providers ban for that.
+#
+# Use env = "NAME" to read the key from an environment variable,
+# or secret = "paste-key-here".
+
+[[key]]
+name = "Me-Gemini"
+provider = "gemini"
+secret = "paste-your-key-here"
+
+[[key]]
+name = "Me-Groq"
+provider = "groq"
+secret = "paste-your-key-here"
+
+# [[key]]
+# name = "Mom-Groq"
+# provider = "groq"
+# env = "MOM_GROQ_KEY"
+# daily_requests = 500     # optional personal cap
+
+# [[key]]
+# name = "Local"
+# provider = "ollama"
+# secret = "ollama"        # any text; Ollama needs no key

@@ -1,0 +1,9 @@
+# Which plugins load (each is a file in plugins/). Add your own by dropping a .py file there.
+enabled = ["files", "web", "termux", "shell"]
+
+[policy]
+# "write" tools ask you first, except the ones listed here.
+# write_file only touches the workspace/ folder, so it is auto-approved by default.
+auto_approve = ["write_file"]
+# Tools listed here are switched off completely.
+deny = []
