@@ -1,10 +1,10 @@
-#!/bin/sh
-set -e
-if command -v pkg >/dev/null 2>&1; then
-  command -v python >/dev/null 2>&1 || pkg install -y python
-  command -v git >/dev/null 2>&1 || pkg install -y git
-fi
-[ -d Project-Ruche ] || git clone https://github.com/h12eheh/Project-Ruche
-cd Project-Ruche
-git pull -q || true
-python -m ruche
+import sys
+from pathlib import Path
+
+_args = sys.argv[1:]
+if _args[:1] == ["setup"]:
+    from .setup import run
+    run(Path.cwd())
+else:
+    from .cli import main
+    main(_args or ["serve"])
