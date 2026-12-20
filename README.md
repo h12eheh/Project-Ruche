@@ -6,6 +6,8 @@ Ruche (French for *beehive*) turns a pile of free-tier AI keys into one hive. Ea
 
 > **The honest promise:** free models are weaker than the best paid ones, so Ruche doesn't pretend otherwise. What it does is wrap them in a loop of *plan → write → run → test → fix → review*. Verified output beats raw model quality, and a free hive that never stops working gets a long way.
 
+### 📲 New here? Follow the [step-by-step install guide](INSTALL.md). It takes about 15 minutes and assumes no experience.
+
 ## What works today (v0.1)
 
 - **Key pool with status lights.** Every key is `ready`, `working`, `cooling`, `exhausted` or `disabled`. Rate limits (`429` + `Retry-After`) become cooldown timers automatically. Bad keys disable themselves.
