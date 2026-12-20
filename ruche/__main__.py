@@ -1,12 +1,10 @@
-import sys
-from pathlib import Path
-
-_args = sys.argv[1:]
-_keys = Path.cwd() / "keys.toml"
-_ready = _keys.exists() and "paste-your-key-here" not in _keys.read_text()
-if _args[:1] == ["setup"] or (not _args and not _ready):
-    from .setup import run
-    run(Path.cwd())
-else:
-    from .cli import main
-    main(_args or ["status"])
+#!/bin/sh
+set -e
+if command -v pkg >/dev/null 2>&1; then
+  command -v python >/dev/null 2>&1 || pkg install -y python
+  command -v git >/dev/null 2>&1 || pkg install -y git
+fi
+[ -d Project-Ruche ] || git clone https://github.com/h12eheh/Project-Ruche
+cd Project-Ruche
+git pull -q || true
+python -m ruche
