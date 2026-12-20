@@ -7,4 +7,4 @@ fi
 [ -d Project-Ruche ] || git clone https://github.com/h12eheh/Project-Ruche
 cd Project-Ruche
 git pull -q || true
-python -m ruche setup
+python -m ruche
