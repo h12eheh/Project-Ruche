@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruche setup</title>
+<style>
+:root{--bg:#14110b;--card:#201a0f;--line:#352c18;--ink:#f6eedb;--mute:#a99d80;--honey:#f5b400;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#fbf6e9;--card:#fff;--line:#eadfc2;--ink:#2b2414;--mute:#7a6e55;color-scheme:light}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
+h1{font-size:22px;margin:4px 0;color:var(--honey)}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
+.sub,.hint{color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink);text-decoration:none;font-weight:600}
+input,select,button{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}
+button.go{background:var(--honey);color:#201a0f;font-weight:700;border:0;cursor:pointer}
+.row{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row button{width:auto;margin:0;padding:6px 10px;cursor:pointer}
+</style></head><body>
+<h1>🐝 Add your free keys</h1>
+<p class="sub">Tap a provider, make a free key, copy it, then come back and paste it below. One real account per person per provider.</p>
+<h2>1 · Get a key</h2><div id="prov" class="grid"></div>
+<h2>2 · Paste it</h2>
+<input id="secret" type="password" placeholder="Paste your key here" autocomplete="off" autocapitalize="off" spellcheck="false">
+<select id="provider"><option value="">Auto-detect provider</option></select>
+<button class="go" id="add">Add &amp; test</button>
+<p id="msg" class="hint"></p>
+<h2>Your keys</h2><div id="list"></div>
+<button class="go" id="done">Open the hive →</button>
+<script>
+const token=new URLSearchParams(location.search).get('t')||'';
+const $=id=>document.getElementById(id);
+const h=(tag,props,...kids)=>{const e=document.createElement(tag);Object.assign(e,props||{});kids.flat().forEach(k=>e.append(k));return e};
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',
+    headers:{'X-Ruche-Token':token,...(body?{'Content-Type':'application/json'}:{})},
+    body:body?JSON.stringify(body):undefined});
+  return r.json();
+}
+const msg=t=>{$('msg').textContent=t};
+async function test(name){
+  msg('Testing '+name+'…');
+  const r=await api('/api/keys/test',{name});
+  msg(r.ok?'✅ '+name+' works ('+r.model+')':'❌ '+name+': '+(r.error||'failed')+' — check the key or remove it.');
+}
+async function load(){
+  const r=await api('/api/providers');
+  const ps=r.providers||[];
+  const sel=$('provider');
+  if(sel.options.length<2)ps.forEach(p=>sel.append(h('option',{value:p.name,textContent:p.name})));
+  const g=$('prov');g.replaceChildren();
+  ps.forEach(p=>g.append(/^https:\/\//.test(p.signup||'')
+    ?h('a',{className:'card',href:p.signup,target:'_blank',rel:'noopener',textContent:p.name+' ↗'})
+    :h('div',{className:'card',textContent:p.name})));
+  const list=$('list');list.replaceChildren();
+  const keys=r.keys||[];
+  if(!keys.length)list.append(h('p',{className:'hint',textContent:'No keys yet.'}));
+  keys.forEach(k=>{
+    const t=h('button',{textContent:'Test'});t.onclick=()=>test(k.name);
+    const d=h('button',{textContent:'Remove'});
+    d.onclick=async()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Sure?';return}
+      await api('/api/keys/remove',{name:k.name});msg('Removed '+k.name);load()};
+    list.append(h('div',{className:'row'},h('span',{textContent:k.name+' · '+k.provider+' · …'+k.tail}),t,d));
+  });
+  return keys.length;
+}
+$('add').onclick=async()=>{
+  const secret=$('secret').value.trim(),provider=$('provider').value;
+  if(!secret&&provider!=='ollama'){msg('Paste a key first.');return}
+  msg('Saving…');
+  const r=await api('/api/keys/add',{secret,provider});
+  if(r.error){msg(r.error);if(r.need_provider)$('provider').focus();return}
+  $('secret').value='';
+  await load();await test(r.name);
+};
+$('done').onclick=async()=>{
+  const n=await load();
+  if(!n){msg('Add at least one key first.');return}
+  location.href='/'+location.search;
+};
+load();
+</script></body></html>
